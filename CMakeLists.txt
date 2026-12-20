@@ -77,3 +77,8 @@ endif()
 
 enable_testing()
 add_test(NAME bzr_tests COMMAND bzr_tests WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# ---- Asset tool (not built by default): WAV -> Ogg Vorbis for music ----------
+add_executable(bzr_wav2ogg EXCLUDE_FROM_ALL tools/wav2ogg.cpp)
+target_link_libraries(bzr_wav2ogg PRIVATE SFML::Audio)
+set_target_properties(bzr_wav2ogg PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin")

@@ -15,6 +15,9 @@
 # Runtime / user files
 /settings.cfg
 /profile.dat
+/profile.json
+/settings.cfg.tmp
+/profile.json.tmp
 /bzr.log
 /tile_positions.txt
 /screenshots/

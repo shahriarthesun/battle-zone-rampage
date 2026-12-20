@@ -77,13 +77,35 @@ Key decisions:
 
 | Phase | Item | Status |
 |-------|------|--------|
-| 0 | Audit, baseline commit, build system (CMake + build.bat) | in progress |
-| 1 | Core: JSON, settings, logging | planned |
-| 2 | Simulation: map, physics, weapons, abilities, pickups, modes | planned |
-| 3 | AI: nav grid, A*, bot brain, difficulty | planned |
-| 4 | Client: renderer, particles, camera, HUD, audio, input | planned |
-| 5 | UI: theme and all screens | planned |
-| 6 | Networking: protocol, server, client prediction | planned |
-| 7 | Tests, profiling, README, commits | planned |
+| 0 | Audit, baseline commit, build system (CMake + build.bat) | done |
+| 1 | Core: JSON, settings, logging, RNG | done (unit tested) |
+| 2 | Simulation: map, physics, weapons, abilities, pickups, hazards, modes | done (unit + soak tested) |
+| 3 | AI: nav grid, A*, bot brain, 4 difficulties | done (soak tested) |
+| 4 | Client: renderer, particles, camera, HUD, audio, input, gamepad | done (gamepad untested on hardware) |
+| 5 | UI: theme and all screens, settings, rebinding, profile, results | done (screens smoke-tested; rebinding and resolution switching manually untested) |
+| 6 | Networking: protocol, server, prediction, reconciliation, interpolation | done (fuzz + loopback tested; multi-machine LAN untested) |
+| 7 | Progression: XP, levels, statistics, achievements, history | done |
+| 8 | Tests, profiling (`--smoke`, `--smoke-net`, `--uncapped`), README, commits | done |
+
+### Measurements (Release, 1280x720, this development machine)
+
+| Run | Avg frame | Avg FPS | p99 | Max |
+|-----|-----------|---------|-----|-----|
+| Solo FFA, 8 fighters, 120 FPS cap | 8.67 ms | 115 | 13.1 ms | 82 ms (single hitch) |
+| TDM on Highland Outpost, uncapped | 2.04 ms | 490 | 5.6 ms | 44 ms |
+| Duel, 120 cap | 8.59 ms | 116 | 11.2 ms | 42 ms |
+| LAN host+client (loopback), 4 fighters, 120 cap | 8.57 ms | 117 | 11.2 ms | 31 ms |
+
+* Simulation soak: about 81,000 ticks/s with 8 bots, about 670x real time at 120 Hz.
+* Server tick cost: about 0.036 ms.
+* Snapshot with 6 fighters: 559 bytes. At 30 Hz that is about 12 KiB/s per client.
+* Loopback RTT: about 15 ms. This is the scheduling and snapshot cadence, not wire latency.
+
+### Next steps
+
+* Lag-compensated hit detection (server-side rewind) for higher-latency LANs.
+* Host migration, and a server browser via UDP broadcast discovery.
+* More maps, and replacing the unused assets of unclear licence (see README).
+* Profile the rare 40–80 ms frame hitch (one per run). It has not been traced yet; first-use loading of a texture or sound is the likely suspect.
 
 Remaining limitations are listed in the README.

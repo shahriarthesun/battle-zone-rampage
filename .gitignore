@@ -1,0 +1,24 @@
+# Build output
+/build/
+/bin/
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+
+# Third-party SDKs (see README "Dependencies") and their runtime DLLs
+/libs/
+*.dll
+*.zip
+
+# Runtime / user files
+/settings.cfg
+/profile.dat
+/bzr.log
+/tile_positions.txt
+/screenshots/
+
+# Editor
+.vscode/
+src/**/.vscode/

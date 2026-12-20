@@ -169,9 +169,247 @@
          "width":130,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder": "topdown",
+         "id": 3,
+         "name": "entities",
+         "objects": [
+          {
+           "height": 14,
+           "id": 1,
+           "name": "",
+           "rotation": 0,
+           "type": "jumppad",
+           "visible": true,
+           "width": 88,
+           "x": 1220,
+           "y": 2130,
+           "properties": [
+            {
+             "name": "strength",
+             "type": "float",
+             "value": 1.4
+            }
+           ]
+          },
+          {
+           "height": 14,
+           "id": 2,
+           "name": "",
+           "rotation": 0,
+           "type": "jumppad",
+           "visible": true,
+           "width": 56,
+           "x": 3652,
+           "y": 1874,
+           "properties": [
+            {
+             "name": "strength",
+             "type": "float",
+             "value": 1.15
+            }
+           ]
+          },
+          {
+           "height": 14,
+           "id": 3,
+           "name": "",
+           "rotation": 0,
+           "type": "jumppad",
+           "visible": true,
+           "width": 88,
+           "x": 2532,
+           "y": 1522,
+           "properties": [
+            {
+             "name": "strength",
+             "type": "float",
+             "value": 1.12
+            }
+           ]
+          },
+          {
+           "height": 14,
+           "id": 4,
+           "name": "",
+           "rotation": 0,
+           "type": "platform",
+           "visible": true,
+           "width": 128,
+           "x": 96,
+           "y": 1500,
+           "properties": [
+            {
+             "name": "dx",
+             "type": "float",
+             "value": 0.0
+            },
+            {
+             "name": "dy",
+             "type": "float",
+             "value": -1070.0
+            },
+            {
+             "name": "period",
+             "type": "float",
+             "value": 10.0
+            },
+            {
+             "name": "phase",
+             "type": "float",
+             "value": 0.0
+            }
+           ]
+          },
+          {
+           "height": 14,
+           "id": 5,
+           "name": "",
+           "rotation": 0,
+           "type": "platform",
+           "visible": true,
+           "width": 128,
+           "x": 2400,
+           "y": 1088,
+           "properties": [
+            {
+             "name": "dx",
+             "type": "float",
+             "value": 352.0
+            },
+            {
+             "name": "dy",
+             "type": "float",
+             "value": 0.0
+            },
+            {
+             "name": "period",
+             "type": "float",
+             "value": 7.0
+            },
+            {
+             "name": "phase",
+             "type": "float",
+             "value": 0.25
+            }
+           ]
+          },
+          {
+           "height": 32,
+           "id": 6,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 771,
+           "y": 1280
+          },
+          {
+           "height": 32,
+           "id": 7,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 1827,
+           "y": 1504
+          },
+          {
+           "height": 32,
+           "id": 8,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 2819,
+           "y": 1504
+          },
+          {
+           "height": 32,
+           "id": 9,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 3363,
+           "y": 1472
+          },
+          {
+           "height": 32,
+           "id": 10,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 1475,
+           "y": 1952
+          },
+          {
+           "height": 32,
+           "id": 11,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 3139,
+           "y": 1952
+          },
+          {
+           "height": 32,
+           "id": 12,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 3875,
+           "y": 1952
+          },
+          {
+           "height": 32,
+           "id": 13,
+           "name": "",
+           "rotation": 0,
+           "type": "barrel",
+           "visible": true,
+           "width": 26,
+           "x": 387,
+           "y": 1920
+          },
+          {
+           "height": 64,
+           "id": 14,
+           "name": "",
+           "rotation": 0,
+           "type": "hazard",
+           "visible": true,
+           "width": 640,
+           "x": 1888,
+           "y": 2144,
+           "properties": [
+            {
+             "name": "dps",
+             "type": "float",
+             "value": 30.0
+            }
+           ]
+          }
+         ],
+         "opacity": 1,
+         "type": "objectgroup",
+         "visible": true,
+         "x": 0,
+         "y": 0
         }],
  "nextlayerid":4,
- "nextobjectid":1,
+ "nextobjectid":15,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

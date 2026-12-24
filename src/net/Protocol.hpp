@@ -14,7 +14,7 @@
 
 namespace bzr::net {
 
-inline constexpr std::uint16_t kProtocolVersion = 2;
+inline constexpr std::uint16_t kProtocolVersion = 3;  // v3: room code in Hello
 inline constexpr unsigned short kDefaultPort = 53000;
 inline constexpr int kSnapshotInterval = 4;  // ticks between snapshots (30 Hz at 120 Hz sim)
 inline constexpr std::size_t kMaxNameLength = 16;
@@ -42,6 +42,7 @@ struct HelloMsg {
     std::string name;
     std::uint8_t character = 0;
     std::uint8_t special = 0;
+    std::uint32_t roomCode = 0;  // must match the host's code (0 only for open test servers)
 };
 
 struct LobbyPlayer {

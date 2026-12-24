@@ -85,6 +85,7 @@ void App::setScreen(Screen s) {
 void App::rebuildScreen() {
     m_lobbyList.reset();
     m_lobbyInfo.reset();
+    m_lobbyCode.reset();
     m_lobbyStart.reset();
     m_lobbySync = nullptr;
     m_mpStatus.reset();
@@ -428,10 +429,10 @@ void App::buildMultiplayer() {
     root->setPosition({(m_uiSize.x - W) * 0.5f, (m_uiSize.y - Hh) * 0.5f});
     root->setSize({W, Hh});
     g->add(root);
-    auto t = title("MULTIPLAYER  -  LAN", 30);
+    auto t = title("MULTIPLAYER  -  ROOMS", 30);
     t->setPosition({28.f, 20.f});
     root->add(t);
-    auto sub = label("Up to 4 players on the same network (TCP port 53000). Host plays on the same PC as the server.", 14, color::Muted);
+    auto sub = label("Host a room and share its 6-digit code. Friends on the same Wi-Fi join with the code (up to 4 players).", 14, color::Muted);
     sub->setPosition({30.f, 62.f});
     root->add(sub);
 
@@ -441,7 +442,7 @@ void App::buildMultiplayer() {
     const float hx = 448.f, hw = W - hx - 28.f;
     auto hp = panel(color::PanelLight, 8.f);
     hp->setPosition({hx, 100.f});
-    hp->setSize({hw, 300.f});
+    hp->setSize({hw, 340.f});
     root->add(hp);
     auto hh = label("HOST A GAME", 15, color::Accent);
     hh->setPosition({16.f, 12.f});
@@ -466,54 +467,68 @@ void App::buildMultiplayer() {
     auto* diffRaw = diff.get();
     diff->onItemSelect([this, diffRaw] { m_settings.hostDifficulty = std::max(0, diffRaw->getSelectedItemIndex()); });
     auto host = button("HOST GAME", ButtonKind::Primary, 18);
-    host->setPosition({16.f, 300.f - 0.f});
-    host->setPosition({hw - 216.f, col.y() - 2.f});
+    host->setPosition({hw - 216.f, col.y() + 4.f});
     host->setSize({200.f, 44.f});
     host->onPress([this] {
         saveSettings();
         hostGame();
     });
     hp->add(host);
-    std::string ipText = "Your LAN address: ";
-    if (auto ip = sf::IpAddress::getLocalAddress()) ipText += ip->toString();
-    else ipText += "unknown";
-    auto ipl = label(ipText, 13, color::Cyan);
-    ipl->setPosition({16.f, col.y() + 10.f});
+    auto ipl = label("You get a room code to share", 13, color::Cyan);
+    ipl->setPosition({16.f, col.y() + 18.f});
     hp->add(ipl);
 
     // Join panel
     auto jp = panel(color::PanelLight, 8.f);
-    jp->setPosition({hx, 412.f});
-    jp->setSize({hw, 92.f});
+    jp->setPosition({hx, 452.f});
+    jp->setSize({hw, 126.f});
     root->add(jp);
     auto jh = label("JOIN A GAME", 15, color::Accent);
     jh->setPosition({16.f, 12.f});
     jp->add(jh);
-    auto addr = edit(m_settings.lastIp, 64);
-    addr->setDefaultText("Host IP address, e.g. 192.168.1.20");
-    addr->setPosition({16.f, 40.f});
-    addr->setSize({hw - 32.f - 150.f, 36.f});
+    auto code = edit(m_settings.lastRoomCode, 7);
+    code->setDefaultText("Room code");
+    code->setInputValidator("[0-9]{0,6}");
+    code->setTextSize(20);
+    code->setPosition({16.f, 40.f});
+    code->setSize({140.f, 36.f});
+    jp->add(code);
+    auto addr = edit(m_settings.joinAddress, 64);
+    addr->setDefaultText("Host IP (optional)");
+    addr->setPosition({164.f, 40.f});
+    addr->setSize({hw - 164.f - 156.f, 36.f});
+    addr->setToolTip(tgui::Label::create("Only needed if the room is not found by code\n(some networks block LAN broadcasts)."));
     jp->add(addr);
-    auto join = button("JOIN", ButtonKind::Normal, 18);
-    join->setPosition({hw - 156.f, 40.f});
-    join->setSize({140.f, 36.f});
+    auto join = button("JOIN", ButtonKind::Primary, 18);
+    join->setPosition({hw - 148.f, 40.f});
+    join->setSize({132.f, 36.f});
+    auto* codeRaw = code.get();
     auto* addrRaw = addr.get();
-    auto doJoin = [this, addrRaw] {
-        std::string ip = addrRaw->getText().trim().toStdString();
-        if (ip.empty()) ip = "127.0.0.1";
-        m_settings.lastIp = ip;
+    auto doJoin = [this, codeRaw, addrRaw] {
+        const std::string text = codeRaw->getText().trim().toStdString();
+        const auto parsed = net::parseRoomCode(text);
+        if (!parsed) {
+            setMpStatus("Enter the 6-digit room code shown in the host's lobby.", color::Bad);
+            audio().play(Sfx::UiError);
+            codeRaw->setFocused(true);
+            return;
+        }
+        const std::string ip = addrRaw->getText().trim().toStdString();
+        m_settings.lastRoomCode = text;
+        m_settings.joinAddress = ip;
         saveSettings();
         leaveNetwork();
-        joinGame(ip);
+        joinGame(*parsed, ip);
     };
     join->onPress(doJoin);
+    code->onReturnKeyPress(doJoin);
     addr->onReturnKeyPress(doJoin);
     jp->add(join);
 
-    m_mpStatus = label(m_netStatus, 15, m_netStatus.empty() ? color::Muted : color::Bad);
-    m_mpStatus->setPosition({30.f, Hh - 108.f});
-    m_mpStatus->setSize({W - 60.f, 26.f});
-    root->add(m_mpStatus);
+    m_mpStatus = label(m_netStatus, 13, m_netStatus.empty() ? color::Muted : color::Bad);
+    m_mpStatus->setPosition({16.f, 82.f});
+    m_mpStatus->setSize({hw - 32.f, 40.f});
+    jp->add(m_mpStatus);
     if (m_connecting) m_mpStatus->getRenderer()->setTextColor(color::Cyan);
 
     auto back = button("BACK", ButtonKind::Ghost);
@@ -540,6 +555,11 @@ void App::buildLobby() {
     auto t = title("LOBBY", 30);
     t->setPosition({28.f, 20.f});
     root->add(t);
+    m_lobbyCode = label("ROOM CODE  " + net::formatRoomCode(m_roomCode), 30, color::Accent);
+    m_lobbyCode->setPosition({W - 28.f - 360.f, 22.f});
+    m_lobbyCode->setSize({360.f, 44.f});
+    m_lobbyCode->setHorizontalAlignment(tgui::HorizontalAlignment::Right);
+    root->add(m_lobbyCode);
     m_lobbyInfo = label("", 14, color::Muted);
     m_lobbyInfo->setPosition({30.f, 62.f});
     m_lobbyInfo->setSize({W - 60.f, 22.f});
@@ -610,7 +630,7 @@ void App::buildLobby() {
     root->add(red);
     root->add(blue);
 
-    auto tip = label(isHost ? "Friends join with your LAN address. Start when everyone is in; empty slots are filled by bots."
+    auto tip = label(isHost ? "Friends on the same Wi-Fi enter the room code to join. Start when everyone is in; empty slots are filled by bots."
                             : "Waiting for the host to start the match...",
                      14, color::Muted);
     tip->setPosition({30.f, 470.f});
@@ -664,8 +684,7 @@ void App::buildLobby() {
         std::string info = std::to_string(lobby.players.size()) + "/4 players  -  " + modeName(lobby.settings.mode) + " on " +
                            mapInfo(lobby.settings.mapIndex).name;
         if (lobby.inMatch) info += "  -  match in progress (you will join it)";
-        if (m_server)
-            if (auto ip = sf::IpAddress::getLocalAddress()) info += "  -  hosting at " + ip->toString() + ":" + std::to_string(net::kDefaultPort);
+        if (m_server) info += "  -  share the room code with players on your Wi-Fi";
         m_lobbyInfo->setText(info);
     };
 }

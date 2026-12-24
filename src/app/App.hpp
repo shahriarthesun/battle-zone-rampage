@@ -57,7 +57,11 @@ private:
     // matches
     void startSolo(const client::LocalMatchSetup& setup);
     void hostGame();
-    void joinGame(const std::string& address);
+    // Joins room `code`: searches the LAN by code, or connects straight to
+    // `address` when one is given (networks that block broadcasts).
+    void joinGame(std::uint32_t code, const std::string& address = {});
+    void setMpStatus(const std::string& text, tgui::Color color);
+    std::uint32_t m_roomCode = 0;  // the room we host or joined
     void leaveNetwork(const std::string& reason = "");
     void updateNetwork();
     void finishMatch(bool completed);
@@ -77,6 +81,7 @@ private:
         bool uncapped = false;                    // --uncapped: no V-Sync / FPS cap (frame-cost measurement)
         float t = 0.f;
         float resultsT = 0.f;
+        int probe = 0;  // sub-steps of the join-by-code check
         int stage = 0;
         std::vector<float> frameTimes;
         std::string pendingShot;
@@ -118,6 +123,7 @@ private:
     // lobby widgets (valid while the lobby screen is shown)
     tgui::ListView::Ptr m_lobbyList;
     tgui::Label::Ptr m_lobbyInfo;
+    tgui::Label::Ptr m_lobbyCode;
     tgui::Button::Ptr m_lobbyStart;
     std::function<void()> m_lobbySync;
     // multiplayer screen status label

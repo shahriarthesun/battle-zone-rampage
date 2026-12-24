@@ -52,6 +52,8 @@ void visitFields(S& s, IntFn intField, BoolFn boolField, StrFn strField) {
     boolField("showMinimap", s.showMinimap);
     intField("aimAssistGamepad", s.aimAssistGamepad);
     strField("lastIp", s.lastIp);
+    strField("lastRoomCode", s.lastRoomCode);
+    strField("joinAddress", s.joinAddress);
     intField("soloMode", s.soloMode);
     intField("soloMap", s.soloMap);
     intField("soloBots", s.soloBots);
@@ -155,6 +157,8 @@ void Settings::clampValues() {
     hostBots = std::clamp(hostBots, 0, 4);
     hostDifficulty = std::clamp(hostDifficulty, 0, 3);
     if (lastIp.size() > 64) lastIp.resize(64);
+    if (lastRoomCode.size() > 16) lastRoomCode.resize(16);
+    if (joinAddress.size() > 64) joinAddress.resize(64);
 }
 
 }  // namespace bzr

@@ -28,9 +28,11 @@ Server::Server() = default;
 
 Server::~Server() { stop(); }
 
-bool Server::start(unsigned short port, const LobbySettings& settings, std::string* error) {
+bool Server::start(unsigned short port, const LobbySettings& settings, std::string* error, std::uint32_t roomCode,
+                   unsigned short discoveryPort) {
     stop();
     m_port = port;
+    m_roomCode = roomCode;
     m_settings = settings;
     m_listener.setBlocking(false);
     if (m_listener.listen(port) != sf::Socket::Status::Done) {
@@ -56,8 +58,9 @@ bool Server::start(unsigned short port, const LobbySettings& settings, std::stri
         m_startRequested = false;
         m_lobbyRequested = false;
     }
+    if (roomCode != 0) m_beacon.open(discoveryPort);
     m_thread = std::thread(&Server::threadMain, this);
-    log::info("[server] listening on TCP port ", port);
+    log::info("[server] listening on TCP port ", port, roomCode != 0 ? " for room " + formatRoomCode(roomCode) : std::string());
     return true;
 }
 
@@ -66,6 +69,7 @@ void Server::stop() {
         m_stopRequested = true;
         m_thread.join();
     }
+    m_beacon.close();
     m_running = false;
 }
 
@@ -104,6 +108,15 @@ void Server::threadMain() {
         m_rosterTimer += frame;
 
         acceptClients();
+        if (m_beacon.isOpen()) {
+            RoomInfo info;
+            info.code = m_roomCode;
+            info.tcpPort = m_port;
+            for (const auto& c : m_clients) info.players += c->greeted ? 1 : 0;
+            info.maxPlayers = static_cast<std::uint8_t>(kMaxHumans);
+            info.inMatch = m_inMatch;
+            m_beacon.poll(info);
+        }
         for (auto& c : m_clients) {
             c->connectedFor += frame;
             c->silence += frame;
@@ -256,6 +269,11 @@ void Server::handleHello(Client& c, sf::Packet& p) {
         c.conn->send(encodeReject("Version mismatch: host runs protocol v" + std::to_string(kProtocolVersion) +
                                   ", you run v" + std::to_string(hello.version)));
         dropClient(c, "version mismatch");
+        return;
+    }
+    if (m_roomCode != 0 && hello.roomCode != m_roomCode) {
+        c.conn->send(encodeReject("Wrong room code"));
+        dropClient(c, "wrong room code");
         return;
     }
     if (hello.tuningHash != tuning().hash()) {

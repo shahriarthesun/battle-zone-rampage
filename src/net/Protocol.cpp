@@ -79,13 +79,13 @@ bool readType(sf::Packet& p, Msg& out) {
 
 sf::Packet encodeHello(const HelloMsg& m) {
     auto p = begin(Msg::Hello);
-    p << m.version << m.tuningHash << m.name << m.character << m.special;
+    p << m.version << m.tuningHash << m.name << m.character << m.special << m.roomCode;
     return p;
 }
 
 bool decodeHello(sf::Packet& p, HelloMsg& m) {
     return rd(p, m.version) && rd(p, m.tuningHash) && rdString(p, m.name, 64) && rd(p, m.character) &&
-           rd(p, m.special) && m.character < 4 && m.special < kSpecialCount;
+           rd(p, m.special) && rd(p, m.roomCode) && m.character < 4 && m.special < kSpecialCount;
 }
 
 sf::Packet encodeWelcome(std::uint8_t clientId) {

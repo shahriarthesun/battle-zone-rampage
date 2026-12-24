@@ -30,6 +30,9 @@ file(GLOB_RECURSE BZR_ENGINE_SOURCES CONFIGURE_DEPENDS
 add_library(bzr_engine STATIC ${BZR_ENGINE_SOURCES})
 target_include_directories(bzr_engine PUBLIC src)
 target_link_libraries(bzr_engine PUBLIC SFML::System SFML::Network SFML::Graphics)
+if(WIN32)
+    target_link_libraries(bzr_engine PUBLIC ws2_32)  # local adapter enumeration for room discovery
+endif()
 target_compile_options(bzr_engine PRIVATE ${BZR_WARNINGS})
 
 # ---- Game executable --------------------------------------------------------

@@ -15,6 +15,7 @@ NetClient::~NetClient() { disconnect(); }
 void NetClient::connect(const std::string& host, unsigned short port, const HelloMsg& hello) {
     disconnect();
     m_hello = hello;
+    m_hostAddress = host;
     m_state = State::Connecting;
     m_error.clear();
     m_inMatch = false;
@@ -41,7 +42,21 @@ void NetClient::connect(const std::string& host, unsigned short port, const Hell
     log::info("[client] connecting to ", host, ":", port);
 }
 
+void NetClient::joinRoom(std::uint32_t code, const HelloMsg& hello, unsigned short discoveryPort,
+                         std::vector<sf::IpAddress> extraTargets) {
+    disconnect();
+    m_hello = hello;
+    m_hello.roomCode = code;
+    m_error.clear();
+    if (!m_finder.start(code, 4.f, discoveryPort, std::move(extraTargets))) {
+        fail(m_finder.error());
+        return;
+    }
+    m_state = State::Searching;
+}
+
 void NetClient::disconnect() {
+    m_finder.stop();
     if (m_conn && m_conn->alive()) {
         m_conn->send(encodeGoodbye());
         m_conn->flush();
@@ -66,6 +81,17 @@ void NetClient::update() {
     const float now = m_clock.getElapsedTime().asSeconds();
     const float dt = std::min(now - m_lastUpdate, 0.25f);
     m_lastUpdate = now;
+
+    if (m_state == State::Searching) {
+        const auto r = m_finder.update(dt);
+        if (r == RoomFinder::Result::Found) {
+            const HelloMsg hello = m_hello;
+            connect(m_finder.hostAddress()->toString(), m_finder.room().tcpPort, hello);
+        } else if (r == RoomFinder::Result::NotFound) {
+            fail(m_finder.error());
+        }
+        return;
+    }
 
     if (m_state == State::Connecting && m_pending.valid() &&
         m_pending.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {

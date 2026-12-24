@@ -86,6 +86,7 @@ Key decisions:
 | 6 | Networking: protocol, server, prediction, reconciliation, interpolation | done (fuzz + loopback tested; multi-machine LAN untested) |
 | 7 | Progression: XP, levels, statistics, achievements, history | done |
 | 8 | Tests, profiling (`--smoke`, `--smoke-net`, `--uncapped`), README, commits | done |
+| 9 | Room system: 6-digit room codes, UDP LAN discovery (port 53001), code checked in handshake (protocol v3) | done (unit + loopback tested; multi-machine untested) |
 
 ### Measurements (Release, 1280x720, this development machine)
 
@@ -104,7 +105,7 @@ Key decisions:
 ### Next steps
 
 * Lag-compensated hit detection (server-side rewind) for higher-latency LANs.
-* Host migration, and a server browser via UDP broadcast discovery.
+* Host migration.
 * More maps, and replacing the unused assets of unclear licence (see README).
 * Profile the rare 40–80 ms frame hitch (one per run). It has not been traced yet; first-use loading of a texture or sound is the likely suspect.
 

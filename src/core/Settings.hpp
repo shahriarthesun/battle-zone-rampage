@@ -35,7 +35,9 @@ struct Settings {
     int aimAssistGamepad = 1;  // 0 off, 1 on
 
     // Last used match setup
-    std::string lastIp = "127.0.0.1";
+    std::string lastIp = "127.0.0.1";   // legacy (pre room codes); no longer used
+    std::string lastRoomCode;           // last room code typed on the Join panel
+    std::string joinAddress;            // optional host IP that skips the LAN search
     int soloMode = 0;
     int soloMap = 0;
     int soloBots = 3;

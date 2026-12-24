@@ -13,7 +13,7 @@ play with up to four people over a LAN. It is built with C++20, SFML 3.0.0 and T
 2. [Controls](#controls)
 3. [Building](#building)
 4. [Running](#running)
-5. [Multiplayer (LAN)](#multiplayer-lan)
+5. [Multiplayer (rooms on your Wi-Fi)](#multiplayer-rooms-on-your-wi-fi)
 6. [Project layout](#project-layout)
 7. [Testing and profiling](#testing-and-profiling)
 8. [Configuration files](#configuration-files)
@@ -83,7 +83,9 @@ play with up to four people over a LAN. It is built with C++20, SFML 3.0.0 and T
 - **Skyreach Ruins** (`mapu.json`), with jump pads, moving platforms, barrels and acid.
 - **Highland Outpost** (`mapwu.json`).
 
-**LAN multiplayer**
+**LAN multiplayer with room codes**
+- Hosting creates a room with a random 6-digit code. Players on the same Wi-Fi or LAN join by typing the code; no IP addresses are needed.
+- The room is found by UDP broadcast on port 53001. The code is checked again when a player connects, so it also works as the room's password.
 - The server is authoritative and listens on TCP port 53000.
 - Matches hold up to four players; empty slots can be filled with bots.
 - Prediction and smoothing:
@@ -212,16 +214,26 @@ Command-line options, used for automated testing:
 
 Smoke runs never write `settings.cfg` or `profile.json`.
 
-## Multiplayer (LAN)
+## Multiplayer (rooms on your Wi-Fi)
 
-1. **Host:** go to Multiplayer → Host. The game starts a server on TCP port **53000** and shows your LAN address, for example `192.168.0.102:53000`.
-   - Windows Firewall may ask for permission the first time. Allow it on private networks.
-2. **Join:** go to Multiplayer → Join, then enter the host's address.
+1. **Host:** open **Multiplayer**, choose the match settings and press **Host Game**. The lobby
+   shows your **room code**, for example `ROOM CODE 605 865`. Tell it to your friends.
+   - Windows Firewall may ask for permission the first time. Allow it on **private networks**,
+     or other players won't find the room.
+2. **Join:** open **Multiplayer**, type the 6-digit code under **Join a Game** and press **Join**.
+   The game searches your network for that room and connects to it.
+   - Every player must be on the same Wi-Fi or LAN as the host.
+   - Some networks block broadcasts, such as guest Wi-Fi with "client isolation". If the room
+     isn't found, also type the host's IP address in the optional **Host IP** box. The code is
+     still required.
+   - To test on one PC, run two copies of the game: one hosts, the other joins with the code.
 3. **Lobby:** each player chooses a team (in TDM). The host sets mode, map, limits and bots, then presses **Start Match**.
    - Up to 4 human players can join. Bots fill the remaining slots, as the host sets.
 
-All players need the same game build: the join handshake checks the protocol version and the
-gameplay-tuning hash. The server runs on its own thread inside the host's game. That one
+**Ports.** The game uses TCP **53000** for the game itself and UDP **53001** for finding rooms.
+
+All players need the same game build: the join handshake checks the protocol version, the room
+code and the gameplay-tuning hash. The server runs on its own thread inside the host's game. That one
 thread owns the sockets, the lobby and the simulation.
 
 ## Project layout
@@ -250,13 +262,13 @@ legacy/    The original pre-overhaul sources, kept for reference and not built
 bin\bzr_tests.exe
 ```
 
-The test binary runs 23 tests:
+The test binary runs 25 tests:
 
 | Suite | Covers |
 |---|---|
 | Core | JSON parsing and limits, RNG, settings round trip and clamping, tuning hash |
 | Sim | Physics (landing, no wall penetration under random motion, ray casts), navigation, jump, jetpack and fuel, one-way and moving platforms, real map load, rocket jumping, TDM friendly fire and team scoring, pickups, and a 5-minute 8-bot soak test |
-| Net | Snapshot encode/decode round trip, truncation fuzzing of every message, hostile values (NaN, oversized counts), and a real loopback server on port 53917 with two clients |
+| Net | Snapshot encode/decode round trip, truncation fuzzing of every message, hostile values (NaN, oversized counts), a real loopback server on port 53917 with two clients, and room codes (parsing, discovery by code, wrong-code rejection) |
 
 The loopback test covers handshake, duplicate names, a tuning-hash mismatch, a match start,
 moving under prediction, acks, disconnects and a clean shutdown.
@@ -308,11 +320,12 @@ not recorded.
 
 ## Known limitations
 
-- **LAN play has only been tested on one machine,** over loopback and through the host's LAN
-  address. Latency over a real network depends on that network. Prediction hides your own
+- **LAN play, including finding rooms by code, has only been tested on one machine,** over
+  loopback. Discovery assumes the usual home network (a /24 subnet). On unusual networks, use
+  the optional Host IP box. Latency over a real network depends on that network. Prediction hides your own
   movement delay, but hits are decided by the server, without lag compensation or rewind.
-  Fast targets can therefore feel slightly behind at high ping. The game is LAN-only: there is
-  no NAT traversal and no server browser.
+  Fast targets can therefore feel slightly behind at high ping. Rooms only work on the local
+  network: there is no internet play and no NAT traversal.
 - **Prediction is approximate in some cases.** The client re-simulates its own movement.
   Moving platforms, knockback and abilities applied by the server are corrected by
   reconciliation and smoothing, not predicted.

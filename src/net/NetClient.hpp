@@ -4,6 +4,7 @@
 // freezes while a host is unreachable.
 
 #include "net/Connection.hpp"
+#include "net/Discovery.hpp"
 #include "net/Protocol.hpp"
 
 #include <SFML/System/Clock.hpp>
@@ -19,7 +20,7 @@ namespace bzr::net {
 
 class NetClient {
 public:
-    enum class State { Idle, Connecting, Handshaking, Connected, Failed, Closed };
+    enum class State { Idle, Searching, Connecting, Handshaking, Connected, Failed, Closed };
 
     NetClient();
     ~NetClient();
@@ -27,6 +28,11 @@ public:
     NetClient& operator=(const NetClient&) = delete;
 
     void connect(const std::string& host, unsigned short port, const HelloMsg& hello);
+    // Finds the room by code on the LAN (UDP broadcast), then connects to it.
+    // hello.roomCode is set to the code.
+    void joinRoom(std::uint32_t code, const HelloMsg& hello, unsigned short discoveryPort = kDiscoveryPort,
+                  std::vector<sf::IpAddress> extraTargets = {});
+    [[nodiscard]] std::string hostAddress() const { return m_hostAddress; }
     void disconnect();
     void update();  // call every frame
 
@@ -58,6 +64,8 @@ private:
     State m_state = State::Idle;
     std::string m_error;
     HelloMsg m_hello;
+    RoomFinder m_finder;
+    std::string m_hostAddress;
     std::future<std::unique_ptr<sf::TcpSocket>> m_pending;
     std::shared_ptr<std::string> m_workerError;
     std::unique_ptr<Connection> m_conn;

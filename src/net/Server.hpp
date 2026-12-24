@@ -7,6 +7,7 @@
 // its own server over loopback, exactly like any other client.
 
 #include "net/Connection.hpp"
+#include "net/Discovery.hpp"
 #include "net/Protocol.hpp"
 #include "sim/TileMap.hpp"
 #include "sim/World.hpp"
@@ -42,7 +43,11 @@ public:
     Server(const Server&) = delete;
     Server& operator=(const Server&) = delete;
 
-    bool start(unsigned short port, const LobbySettings& settings, std::string* error = nullptr);
+    // roomCode 0 = open server (tests); otherwise clients must present the code,
+    // and the server answers LAN discovery queries for it on discoveryPort.
+    bool start(unsigned short port, const LobbySettings& settings, std::string* error = nullptr,
+               std::uint32_t roomCode = 0, unsigned short discoveryPort = kDiscoveryPort);
+    [[nodiscard]] std::uint32_t roomCode() const { return m_roomCode.load(); }
     void stop();
     [[nodiscard]] bool running() const { return m_running.load(); }
 
@@ -107,6 +112,8 @@ private:
 
     // ---- owned by the server thread only
     unsigned short m_port = kDefaultPort;
+    std::atomic<std::uint32_t> m_roomCode{0};
+    RoomBeacon m_beacon;
     sf::TcpListener m_listener;
     sf::SocketSelector m_selector;
     std::vector<std::unique_ptr<Client>> m_clients;

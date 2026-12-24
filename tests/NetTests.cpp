@@ -265,3 +265,74 @@ TEST_CASE("net: loopback server lobby, match start, inputs, snapshots, acks") {
     server.stop();
     REQUIRE(!server.running());
 }
+
+TEST_CASE("rooms: code generation, parsing and formatting") {
+    for (int i = 0; i < 200; ++i) {
+        const std::uint32_t c = generateRoomCode();
+        REQUIRE(c >= kRoomCodeMin && c <= kRoomCodeMax);
+        const auto back = parseRoomCode(formatRoomCode(c));
+        REQUIRE(back && *back == c);
+    }
+    REQUIRE(formatRoomCode(482915) == "482 915");
+    REQUIRE(parseRoomCode("482915") == std::optional<std::uint32_t>(482915));
+    REQUIRE(parseRoomCode("482-915") == std::optional<std::uint32_t>(482915));
+    REQUIRE(!parseRoomCode(""));
+    REQUIRE(!parseRoomCode("12345"));
+    REQUIRE(!parseRoomCode("1234567"));
+    REQUIRE(!parseRoomCode("012345"));  // below the 100000 floor
+    REQUIRE(!parseRoomCode("48a915"));
+}
+
+TEST_CASE("rooms: join by code over loopback discovery; wrong code is refused") {
+    // Non-default ports so a game running on this PC cannot interfere.
+    const unsigned short port = 53927, discovery = 53928;
+    const std::uint32_t code = 731504;
+    Server server;
+    LobbySettings settings;
+    settings.botCount = 1;
+    std::string err;
+    REQUIRE_MSG(server.start(port, settings, &err, code, discovery), err);
+    REQUIRE(server.roomCode() == code);
+
+    HelloMsg hello;
+    hello.tuningHash = tuning().hash();
+    hello.name = "Joiner";
+
+    // Finder answers within the timeout and reports the server's TCP port.
+    RoomFinder finder;
+    REQUIRE(finder.start(code, 3.f, discovery, {sf::IpAddress::LocalHost}));
+    RoomFinder::Result r = RoomFinder::Result::Searching;
+    for (int i = 0; i < 300 && r == RoomFinder::Result::Searching; ++i) {
+        r = finder.update(0.01f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    REQUIRE_MSG(r == RoomFinder::Result::Found, finder.error());
+    REQUIRE(finder.room().tcpPort == port);
+    REQUIRE(finder.room().maxPlayers == kMaxHumans);
+
+    // A different code gets no answer.
+    RoomFinder other;
+    REQUIRE(other.start(code == 999999 ? 100000 : code + 1, 0.6f, discovery, {sf::IpAddress::LocalHost}));
+    for (int i = 0; i < 200 && other.update(0.01f) == RoomFinder::Result::Searching; ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    REQUIRE(other.result() == RoomFinder::Result::NotFound);
+    REQUIRE(!other.error().empty());
+
+    // Full client path: search by code, connect, reach the lobby.
+    NetClient a;
+    a.joinRoom(code, hello, discovery, {sf::IpAddress::LocalHost});
+    REQUIRE(a.state() == NetClient::State::Searching);
+    REQUIRE_MSG(pump({&a}, [&] { return a.state() == NetClient::State::Connected && a.lobby().players.size() == 1; }, 6.f),
+                "state " << int(a.state()) << " " << a.error());
+
+    // Connecting straight to the port with the wrong code is rejected by the handshake.
+    HelloMsg wrong = hello;
+    wrong.roomCode = code + 1;
+    NetClient b;
+    b.connect("127.0.0.1", port, wrong);
+    REQUIRE(pump({&a, &b}, [&] { return b.state() == NetClient::State::Failed; }, 6.f));
+    REQUIRE_MSG(b.error().find("room code") != std::string::npos, b.error());
+
+    a.disconnect();
+    server.stop();
+}

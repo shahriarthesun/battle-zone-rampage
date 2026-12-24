@@ -114,6 +114,7 @@ int App::run(int argc, char** argv) {
     m_refreshBindings = nullptr;
     m_lobbyList.reset();
     m_lobbyInfo.reset();
+    m_lobbyCode.reset();
     m_lobbyStart.reset();
     m_mpStatus.reset();
     m_toast.reset();
@@ -399,33 +400,41 @@ void App::hostGame() {
     ls.botDifficulty = static_cast<BotDifficulty>(std::clamp(m_settings.hostDifficulty, 0, 3));
     m_server = std::make_unique<net::Server>();
     std::string err;
-    if (!m_server->start(net::kDefaultPort, ls, &err)) {
+    const std::uint32_t code = net::generateRoomCode();
+    if (!m_server->start(net::kDefaultPort, ls, &err, code)) {
         m_server.reset();
-        m_netStatus = "Could not host: " + err;
-        log::error(m_netStatus);
-        if (m_mpStatus) {
-            m_mpStatus->setText(m_netStatus);
-            m_mpStatus->getRenderer()->setTextColor(ui::color::Bad);
-        }
+        log::error("Could not host: ", err);
+        setMpStatus("Could not host: " + err, ui::color::Bad);
         audio().play(Sfx::UiError);
         return;
     }
-    joinGame("127.0.0.1");
+    joinGame(code, "127.0.0.1");  // the host plays through its own server over loopback
 }
 
-void App::joinGame(const std::string& address) {
+void App::setMpStatus(const std::string& text, tgui::Color color) {
+    m_netStatus = text;
+    if (m_mpStatus) {
+        m_mpStatus->setText(text);
+        m_mpStatus->getRenderer()->setTextColor(color);
+    }
+}
+
+void App::joinGame(std::uint32_t code, const std::string& address) {
     if (!m_net) m_net = std::make_unique<net::NetClient>();
+    m_roomCode = code;
     net::HelloMsg hello;
     hello.tuningHash = tuning().hash();
     hello.name = net::sanitizeName(m_settings.playerName);
     hello.character = static_cast<std::uint8_t>(m_settings.character);
     hello.special = static_cast<std::uint8_t>(m_settings.special);
-    m_net->connect(address, net::kDefaultPort, hello);
+    hello.roomCode = code;
     m_connecting = true;
-    m_netStatus = "Connecting to " + address + "...";
-    if (m_mpStatus) {
-        m_mpStatus->setText(m_netStatus);
-        m_mpStatus->getRenderer()->setTextColor(ui::color::Cyan);
+    if (!address.empty()) {
+        m_net->connect(address, net::kDefaultPort, hello);
+        setMpStatus("Connecting to " + address + "...", ui::color::Cyan);
+    } else {
+        m_net->joinRoom(code, hello);
+        setMpStatus("Searching your network for room " + net::formatRoomCode(code) + "...", ui::color::Cyan);
     }
 }
 
@@ -464,6 +473,10 @@ void App::updateNetwork() {
         }
         audio().play(Sfx::UiError);
         return;
+    }
+    if (m_connecting && state == net::NetClient::State::Connecting && m_server == nullptr) {
+        const std::string text = "Room found - connecting to " + m_net->hostAddress() + "...";
+        if (m_netStatus != text) setMpStatus(text, ui::color::Cyan);
     }
     if (state == net::NetClient::State::Connected && m_connecting) {
         m_connecting = false;
@@ -536,7 +549,14 @@ void App::updateSmoke(float dt) {
         case 1: if (next(0.3f)) { m_soloTraining = false; setScreen(Screen::Solo); } break;
         case 2: if (next(0.6f)) s.pendingShot = "02_solo"; break;
         case 3: if (next(0.3f)) setScreen(Screen::Multiplayer); break;
-        case 4: if (next(0.6f)) s.pendingShot = "03_multiplayer"; break;
+        case 4:  // screenshot, then search for a room nobody hosts and capture the error
+            if (s.probe == 0 && s.t >= 0.6f) { s.pendingShot = "03_multiplayer"; s.probe = 1; s.t = 0.f; }
+            else if (s.probe == 1 && s.t >= 0.3f) { joinGame(100000); s.probe = 2; s.t = 0.f; }
+            else if (s.probe == 2 && !m_net) { s.probe = 3; s.t = 0.f; }
+            else if (s.probe == 2 && s.t > 8.f) { log::error("[smoke] room search never finished"); s.probe = 3; }
+            else if (s.probe == 3 && s.t >= 0.5f) { s.pendingShot = "03b_join_not_found"; s.probe = 4; s.t = 0.f; }
+            else if (s.probe == 4 && s.t >= 0.3f) { s.t = 0.f; ++s.stage; }
+            break;
         case 5: if (next(0.3f)) { m_settingsReturn = Screen::MainMenu; setScreen(Screen::Settings); } break;
         case 6: if (next(0.6f)) s.pendingShot = "04_settings"; break;
         case 7: if (next(0.3f)) setScreen(Screen::Profile); break;
